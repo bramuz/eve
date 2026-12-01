@@ -270,10 +270,15 @@ export const Clients = () => {
                           </div>
                         </div>
                         
-                        {client.phone && (
+                        {client.phone ? (
                           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mt-1">
                             <Phone className="w-4 h-4" />
                             <span>{client.phone}</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 mt-1">
+                            <Phone className="w-4 h-4" />
+                            <span>Sin celular · tócalo para agregarlo</span>
                           </div>
                         )}
 

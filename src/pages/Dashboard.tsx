@@ -22,6 +22,7 @@ import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { OnboardingChecklist } from '../components/dashboard/OnboardingChecklist';
 import { WhatsAppAlertsCard } from '../components/dashboard/WhatsAppAlertsCard';
+import { ProfessionalPhonePrompt } from '../components/dashboard/ProfessionalPhonePrompt';
 import { ReminderLink } from '../components/appointments/ReminderLink';
 import { InstallAppCard } from '../components/dashboard/InstallAppCard';
 import { TrialBanner } from '../components/dashboard/TrialBanner';
@@ -272,8 +273,15 @@ export const Dashboard = () => {
         )}
         {currentUser && (
           <div id="avisos-whatsapp" className="scroll-mt-4">
-            <WhatsAppAlertsCard uid={currentUser.uid} onSaved={() => setAlertsVersion((v) => v + 1)} />
+            <WhatsAppAlertsCard
+              key={alertsVersion}
+              uid={currentUser.uid}
+              onSaved={() => setAlertsVersion((v) => v + 1)}
+            />
           </div>
+        )}
+        {currentUser && (
+          <ProfessionalPhonePrompt uid={currentUser.uid} onSaved={() => setAlertsVersion((v) => v + 1)} />
         )}
         <InstallAppCard />
 

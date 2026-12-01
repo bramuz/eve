@@ -19,6 +19,7 @@ interface ClientFormProps {
 
 interface FormData {
   name: string;
+  phone?: string;
 }
 
 export const ClientForm = ({ client, clientCount = 0, onSuccess, onCancel }: ClientFormProps) => {
@@ -35,7 +36,8 @@ export const ClientForm = ({ client, clientCount = 0, onSuccess, onCancel }: Cli
   } = useForm<FormData>({
     defaultValues: client
       ? {
-          name: client.name
+          name: client.name,
+          phone: client.phone ?? ''
         }
       : undefined
   });
@@ -49,7 +51,8 @@ export const ClientForm = ({ client, clientCount = 0, onSuccess, onCancel }: Cli
 
     try {
       const clientData = {
-        ...data,
+        name: data.name.trim(),
+        phone: (data.phone ?? '').trim(),
         userId: currentUser.uid
       };
 
@@ -108,6 +111,19 @@ export const ClientForm = ({ client, clientCount = 0, onSuccess, onCancel }: Cli
             value: 3,
             message: 'El nombre debe tener al menos 3 caracteres'
           }
+        })}
+      />
+
+      <Input
+        label="Celular (WhatsApp)"
+        type="tel"
+        inputMode="tel"
+        placeholder="300 123 4567"
+        helperText="Con su celular le llegan la confirmación y el recordatorio de sus citas."
+        error={errors.phone?.message}
+        {...register('phone', {
+          validate: (value) =>
+            !value?.trim() || value.replace(/\D/g, '').length >= 10 || 'Escribe el celular completo (10 dígitos)'
         })}
       />
 
