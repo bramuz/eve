@@ -3,6 +3,7 @@ import { addDays, format, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Copy, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { updateProfile } from 'firebase/auth';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
 import { Loading } from '../ui/Loading';
@@ -91,8 +92,14 @@ export const BookingSettings = ({ appointments }: Props) => {
           setWhatsappPhone(notif.phone);
           setWhatsappEnabled(notif.whatsappEnabled);
         }
+        // Un solo nombre: el del inicio. Si el link tenía otro guardado, se corrige solo.
+        const homeName = (currentUser?.displayName ?? '').trim();
         if (profile) {
-          setBusinessName(profile.businessName || currentUser?.displayName || '');
+          const name = homeName || profile.businessName;
+          setBusinessName(name);
+          if (name && profile.businessName !== name) {
+            saveBookingProfile({ ...profile, businessName: name.slice(0, 100) }).catch(() => {});
+          }
           setEnabled(profile.enabled);
           setSlotMinutes(profile.slotMinutes);
           setServicesText(profile.services.join(', '));
@@ -110,7 +117,21 @@ export const BookingSettings = ({ appointments }: Props) => {
   }, [uid, currentUser]);
 
   const link = getBookingLink(uid);
-  const homeName = (currentUser?.displayName ?? '').trim();
+
+  // Cambiar el nombre aquí lo guarda de una vez, también como nombre del inicio.
+  const saveName = async () => {
+    const name = businessName.trim().slice(0, 100);
+    const current = (currentUser?.displayName ?? '').trim();
+    if (!currentUser || name.length < 2 || name === current) return;
+    try {
+      await updateProfile(currentUser, { displayName: name });
+      const profile = await getBookingProfile(uid);
+      if (profile) await saveBookingProfile({ ...profile, businessName: name });
+      toast.success('Nombre guardado');
+    } catch {
+      toast.error('No se pudo guardar el nombre');
+    }
+  };
 
   const saveProfile = async () => {
     setSavingProfile(true);
@@ -214,17 +235,14 @@ export const BookingSettings = ({ appointments }: Props) => {
             value={businessName}
             maxLength={100}
             onChange={(e) => setBusinessName(e.target.value)}
+            onBlur={() => void saveName()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
           />
-          {/* Si cambió su nombre en el inicio, se ofrece usar ese aquí también. */}
-          {homeName && homeName !== businessName.trim() && (
-            <button
-              type="button"
-              onClick={() => setBusinessName(homeName)}
-              className="mt-1 text-xs font-medium text-primary-600 hover:underline"
-            >
-              Usar «{homeName}» (tu nombre en el inicio)
-            </button>
-          )}
+          <p className="mt-1 text-xs text-warm-500">
+            Es el mismo nombre de tu inicio. Si lo cambias aquí, se guarda solo.
+          </p>
         </div>
         <input
           className={inputCls}

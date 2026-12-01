@@ -61,15 +61,12 @@ export const Dashboard = () => {
     }
     setSavingName(true);
     try {
-      const previousName = (displayName || currentUser.displayName || '').trim();
       await updateProfile(currentUser, { displayName: name });
       setDisplayName(name);
-      // El link de reservas y los mensajes del bot usan el nombre del negocio: se actualiza con el del
-      // inicio, salvo que la persona haya puesto ahí un nombre distinto a propósito.
+      // Un solo nombre: el link de reservas y los mensajes del bot usan el mismo nombre del inicio.
       try {
         const profile = await getBookingProfile(currentUser.uid);
-        const businessName = profile?.businessName.trim() ?? '';
-        if (profile && (!businessName || businessName === previousName)) {
+        if (profile && profile.businessName !== name) {
           await saveBookingProfile({ ...profile, businessName: name.slice(0, 100) });
         }
       } catch (syncError) {
