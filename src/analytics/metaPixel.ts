@@ -32,11 +32,20 @@ const loadPixel = () => {
   window.fbq = fbq;
   window._fbq = fbq;
 
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-  document.head.appendChild(script);
   fbq('init', PIXEL_ID);
+
+  // El script de Meta (~90 KB) se descarga cuando la página ya terminó de cargar.
+  // Mientras tanto los eventos quedan en la cola de fbq y se envían igual.
+  const inject = () => {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    document.head.appendChild(script);
+  };
+  const whenIdle = () =>
+    window.requestIdleCallback ? window.requestIdleCallback(inject, { timeout: 3000 }) : window.setTimeout(inject, 1500);
+  if (document.readyState === 'complete') whenIdle();
+  else window.addEventListener('load', whenIdle, { once: true });
 };
 
 export const trackPageView = (path: string) => {

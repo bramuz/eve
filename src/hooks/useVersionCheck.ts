@@ -52,6 +52,19 @@ export const useVersionCheck = () => {
       window.location.reload();
     };
 
+    // Nunca se recarga sola: alguien puede estar llenando una cita o un registro (también si salió
+    // un momento a WhatsApp). Se ofrece un botón; la próxima vez que abra la app ya carga la nueva.
+    let updatePending = false;
+    const offerUpdate = () => {
+      if (updatePending) return;
+      updatePending = true;
+      toast('Hay una versión nueva de Stetik', {
+        description: 'Actualiza cuando termines lo que estás haciendo.',
+        duration: Infinity,
+        action: { label: 'Actualizar', onClick: () => void reloadPage() }
+      });
+    };
+
     const checkVersion = async () => {
       if (isReloading) return;
 
@@ -89,16 +102,7 @@ export const useVersionCheck = () => {
           console.log('   Actual:', currentVersion);
           console.log('   Nueva:', serverVersion);
 
-          // Mostrar notificación y recargar inmediatamente
-          toast.success('Nueva versión disponible', {
-            description: 'Actualizando aplicación...',
-            duration: 2000
-          });
-
-          // Recargar después de 2 segundos
-          setTimeout(() => {
-            reloadPage();
-          }, 2000);
+          offerUpdate();
         }
       } catch (error) {
         console.error('❌ Error verificando versión:', error);
@@ -133,14 +137,7 @@ export const useVersionCheck = () => {
 
         if (newHash && newHash !== storedHash) {
           console.log('🆕 Cambio detectado en archivos');
-          toast.success('Actualización disponible', {
-            description: 'Recargando...',
-            duration: 2000
-          });
-          
-          setTimeout(() => {
-            reloadPage();
-          }, 2000);
+          offerUpdate();
         }
       } catch (error) {
         console.error('❌ Error en verificación alternativa:', error);

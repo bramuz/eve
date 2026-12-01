@@ -1,14 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { auth } from '../firebase/app';
-import { 
-  signInWithEmail, 
-  signUpWithEmail, 
-  signInWithGoogle, 
-  signOutUser,
-  resetPassword
-} from '../firebase/auth';
+
+// Firebase Auth se descarga aparte: la página de inicio se pinta sin esperarlo
+// (en celulares con datos son decenas de KB menos antes de ver algo).
+const loadAuthModule = () => import('../firebase/auth');
+
+const signInWithEmail = async (email: string, password: string) =>
+  (await loadAuthModule()).signInWithEmail(email, password);
+const signUpWithEmail = async (email: string, password: string, displayName: string) =>
+  (await loadAuthModule()).signUpWithEmail(email, password, displayName);
+const signInWithGoogle = async () => (await loadAuthModule()).signInWithGoogle();
+const signOutUser = async () => (await loadAuthModule()).signOutUser();
+const resetPassword = async (email: string) => (await loadAuthModule()).resetPassword(email);
 
 interface AuthContextType {
   currentUser: User | null;
@@ -39,26 +42,35 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    console.log('[AuthProvider] Setting up auth listener...');
-    
-    // En algunos navegadores internos (Instagram, Facebook) el almacenamiento de la sesión
-    // nunca responde y la app se quedaría cargando: tras unos segundos se muestra sin sesión.
-    const fallback = setTimeout(() => {
-      console.warn('[AuthProvider] Auth state timeout, continuing without session');
-      setLoading(false);
-    }, 4000);
+    let active = true;
+    let unsubscribe: (() => void) | null = null;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      console.log('[AuthProvider] Auth state changed:', user ? user.email : 'no user');
-      clearTimeout(fallback);
-      setCurrentUser(user);
-      setLoading(false);
-    });
+    Promise.all([import('firebase/auth'), import('../firebase/app')])
+      .then(([{ onAuthStateChanged }, { auth }]) => {
+        if (!active) return;
+        // En algunos navegadores internos (Instagram, Facebook) el almacenamiento de la sesión
+        // nunca responde y la app se quedaría cargando: tras unos segundos se muestra sin sesión.
+        // Cuenta desde que llegó el código, para no sacar a nadie de su sesión por una red lenta.
+        fallback = setTimeout(() => {
+          console.warn('[AuthProvider] Auth state timeout, continuing without session');
+          setLoading(false);
+        }, 4000);
+        unsubscribe = onAuthStateChanged(auth, (user) => {
+          clearTimeout(fallback);
+          setCurrentUser(user);
+          setLoading(false);
+        });
+      })
+      .catch((error) => {
+        console.error('[AuthProvider] No se pudo cargar Firebase Auth:', error);
+        if (active) setLoading(false);
+      });
 
     return () => {
-      console.log('[AuthProvider] Cleaning up...');
+      active = false;
       clearTimeout(fallback);
-      unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
