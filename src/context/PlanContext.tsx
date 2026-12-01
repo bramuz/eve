@@ -82,8 +82,8 @@ export const PlanProvider = ({ children }: { children: ReactNode }) => {
             setSubscriptionStatus(typeof status === 'string' ? status : null);
             setTrialEndsAt(trialEnd ? trialEnd.toDate() : null);
             setLoading(false);
-            // Cuentas nuevas y existentes que nunca tuvieron prueba ni suscripción.
-            if (!data?.trialStartedAt && !data?.preapprovalId && !data?.subscriptionStatus) {
+            // Cuentas nuevas y existentes que nunca tuvieron prueba ni Premium pagado.
+            if (!data?.trialStartedAt && !data?.premiumUntil && data?.subscriptionStatus !== 'authorized') {
               void requestTrial(currentUser.uid);
             }
           },
@@ -109,7 +109,7 @@ export const PlanProvider = ({ children }: { children: ReactNode }) => {
     const now = Date.now();
     const isPremium = premiumUntil !== null && premiumUntil.getTime() > now;
     // En prueba: Premium solo por la prueba (sin suscripción que lo extienda).
-    const isTrial = isPremium && !subscriptionStatus && trialEndsAt !== null && trialEndsAt.getTime() > now;
+    const isTrial = isPremium && subscriptionStatus !== 'authorized' && trialEndsAt !== null && trialEndsAt.getTime() > now;
     const trialDaysLeft = isTrial && trialEndsAt ? Math.ceil((trialEndsAt.getTime() - now) / 86400000) : 0;
 
     return {

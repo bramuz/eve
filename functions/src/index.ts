@@ -98,7 +98,9 @@ export const startTrial = onCall(
       if (data.trialStartedAt) {
         return { started: false, trialEndsAt: (data.trialEndsAt as Timestamp | undefined)?.toMillis() ?? null };
       }
-      if (data.preapprovalId || data.subscriptionStatus) {
+      // Solo se excluye a quien ya tuvo Premium de verdad (premiumUntil lo pone un pago).
+      // Abrir el pago de Mercado Pago sin terminarlo deja un estado "pending": eso no cuenta.
+      if (data.premiumUntil || data.subscriptionStatus === 'authorized') {
         return { started: false, trialEndsAt: null };
       }
 
