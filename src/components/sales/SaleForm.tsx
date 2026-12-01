@@ -187,7 +187,7 @@ export const SaleForm = ({ sale, onSuccess, onCancel }: SaleFormProps) => {
           onSuccess();
         }
       }
-    } catch (err) {
+    } catch {
       setError('Error inesperado. Por favor, intenta nuevamente.');
       toast.error('Error inesperado');
     } finally {

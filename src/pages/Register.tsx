@@ -66,7 +66,6 @@ export const Register = () => {
   // Auto-redirect if user is already logged in
   useEffect(() => {
     if (currentUser && !registrationFlow) {
-      console.log('[Register] User detected, redirecting to dashboard:', currentUser.email);
       navigate('/dashboard', { replace: true });
     }
   }, [currentUser, navigate, registrationFlow]);

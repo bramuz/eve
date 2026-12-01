@@ -86,7 +86,7 @@ export const ProductForm = ({ product, onSuccess, onCancel }: ProductFormProps) 
           onSuccess();
         }
       }
-    } catch (err) {
+    } catch {
       setError('Error inesperado. Por favor, intenta nuevamente.');
       toast.error('Error inesperado');
     } finally {

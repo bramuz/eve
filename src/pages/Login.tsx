@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { motion } from 'framer-motion';
 import { Mail, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
@@ -9,7 +8,6 @@ import { Input } from '../components/ui/Input';
 import { Alert } from '../components/ui/Alert';
 import { LegalFooter } from '../components/layout/LegalFooter';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
-import { OpenInBrowserBanner } from '../components/auth/OpenInBrowserBanner';
 
 interface LoginForm {
   email: string;
@@ -30,7 +28,6 @@ export const Login = () => {
   // Auto-redirect if user is already logged in
   useEffect(() => {
     if (currentUser) {
-      console.log('[Login] User detected, redirecting to dashboard:', currentUser.email);
       navigate('/dashboard', { replace: true });
     }
   }, [currentUser, navigate]);
@@ -69,14 +66,7 @@ export const Login = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-purple-50 to-pink-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
-      >
-        <OpenInBrowserBanner className="mb-6" />
-
+      <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent mb-2">
@@ -171,7 +161,7 @@ export const Login = () => {
           </p>
         </div>
         <LegalFooter />
-      </motion.div>
+      </div>
     </div>
   );
 };

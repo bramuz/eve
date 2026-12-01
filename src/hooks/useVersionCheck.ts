@@ -15,7 +15,6 @@ export const useVersionCheck = () => {
   useEffect(() => {
     // No ejecutar el check de versión en modo desarrollo
     if (import.meta.env.DEV) {
-      console.log('🔧 Modo desarrollo: check de versión deshabilitado');
       return;
     }
 
@@ -26,7 +25,6 @@ export const useVersionCheck = () => {
       if (isReloading) return;
       isReloading = true;
 
-      console.log('🔄 Recargando aplicación con nueva versión...');
 
       // Limpiar el cache del navegador
       if ('caches' in window) {
@@ -35,7 +33,6 @@ export const useVersionCheck = () => {
           await Promise.all(
             cacheNames.map(cacheName => caches.delete(cacheName))
           );
-          console.log('✅ Cache limpiado');
         } catch (error) {
           console.error('❌ Error limpiando cache:', error);
         }
@@ -92,15 +89,11 @@ export const useVersionCheck = () => {
         if (currentVersion === '__BUILD_VERSION__') {
           currentVersion = serverVersion;
           localStorage.setItem('app_current_version', serverVersion);
-          console.log('📦 Versión actual:', serverVersion);
           return;
         }
 
         // Comparar versiones
         if (serverVersion !== currentVersion) {
-          console.log('🆕 Nueva versión detectada!');
-          console.log('   Actual:', currentVersion);
-          console.log('   Nueva:', serverVersion);
 
           offerUpdate();
         }
@@ -136,7 +129,6 @@ export const useVersionCheck = () => {
         }
 
         if (newHash && newHash !== storedHash) {
-          console.log('🆕 Cambio detectado en archivos');
           offerUpdate();
         }
       } catch (error) {
@@ -146,20 +138,17 @@ export const useVersionCheck = () => {
 
     // Verificar al recuperar el foco de la ventana
     const handleFocus = () => {
-      console.log('👁️ Ventana enfocada, verificando actualizaciones...');
       checkVersion();
     };
 
     // Verificar cuando la conexión se restablece
     const handleOnline = () => {
-      console.log('🌐 Conexión restablecida, verificando actualizaciones...');
       checkVersion();
     };
 
     // Verificar cuando la página se vuelve visible
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        console.log('👁️ Página visible, verificando actualizaciones...');
         checkVersion();
       }
     };
@@ -174,7 +163,6 @@ export const useVersionCheck = () => {
 
     // Primera verificación después del delay inicial
     const initialCheckTimeout = setTimeout(() => {
-      console.log('🔍 Iniciando verificación de versión...');
       checkVersion();
     }, INITIAL_CHECK_DELAY);
 

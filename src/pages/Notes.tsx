@@ -57,6 +57,8 @@ export const Notes = () => {
   const handleSaveNote = async (data: Omit<Note, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
     if (!currentUser) return;
 
+    // Las notas personales no van ligadas a un cliente: se quitan esos dos campos.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { clientId: _clientId, clientName: _clientName, ...personalData } = data;
     const payload = {
       ...personalData,
@@ -143,7 +145,7 @@ export const Notes = () => {
   }, [notes]);
 
   const filteredNotes = useMemo(() => {
-    let filtered = personalNotes.filter((note) => {
+    const filtered = personalNotes.filter((note) => {
       const matchesSearch =
         note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         note.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
