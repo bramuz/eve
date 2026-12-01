@@ -34,10 +34,10 @@ export const normalizePhone = (raw: unknown): string | null => {
   return null;
 };
 
-const dateKeyFromDate = (d: Date) =>
+export const dateKeyFromDate = (d: Date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
-const dateKeyOf = (apt: FirebaseFirestore.DocumentData): string | null => {
+export const dateKeyOf = (apt: FirebaseFirestore.DocumentData): string | null => {
   if (typeof apt.dateKey === 'string') return apt.dateKey;
   const ts = apt.date as Timestamp | undefined;
   return ts ? dateKeyFromDate(ts.toDate()) : null;

@@ -18,7 +18,8 @@ import {
   formatTime12,
   splitAmPm,
   saveBookingProfile,
-  saveDayAvailability
+  saveDayAvailability,
+  overlapsAny
 } from '../../firebase/booking';
 
 const DAYS_AHEAD = 45;
@@ -69,14 +70,15 @@ export const BookingSettings = ({ appointments }: Props) => {
   const slots = useMemo(() => buildSlots(slotMinutes), [slotMinutes]);
 
   // Horarios ocupados por citas (online o creadas a mano) en el día elegido.
+  // Un horario se marca ocupado si se cruza con una cita, aunque no empiece a la misma hora.
   const busy = useMemo(() => {
-    const set = new Set<string>(taken[selectedKey] ?? []);
+    const times = new Set<string>(taken[selectedKey] ?? []);
     const day = new Date(`${selectedKey}T00:00:00`);
     appointments.forEach((a) => {
-      if (isSameDay(a.date.toDate(), day) && a.confirmationStatus !== 'cancelada') set.add(a.time);
+      if (isSameDay(a.date.toDate(), day) && a.confirmationStatus !== 'cancelada') times.add(a.time);
     });
-    return set;
-  }, [appointments, taken, selectedKey]);
+    return new Set(slots.filter((t) => overlapsAny(t, times, slotMinutes)));
+  }, [appointments, taken, selectedKey, slots, slotMinutes]);
 
   useEffect(() => {
     if (!uid) return;
@@ -108,6 +110,15 @@ export const BookingSettings = ({ appointments }: Props) => {
         }
         setAvailability(avail);
         setTaken(locks);
+        // Citas a mano que se crearon antes de bloquear horarios: el servidor crea los bloqueos
+        // que falten para que tus clientes no puedan reservar encima.
+        void import('firebase/functions')
+          .then(async ({ httpsCallable }) => {
+            const { functions } = await import('../../firebase/config');
+            const { data } = await httpsCallable<void, { created: number }>(functions, 'syncSlotLocks')();
+            if (data.created > 0) setTaken(await getTakenSlots(uid));
+          })
+          .catch(() => {});
       } catch {
         toast.error('No se pudo cargar la configuración de reservas');
       } finally {

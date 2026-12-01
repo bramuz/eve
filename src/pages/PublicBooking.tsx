@@ -10,6 +10,7 @@ import {
   getAvailability,
   getBookingProfile,
   getTakenSlots,
+  overlapsAny,
   formatTime12,
   splitAmPm,
   type BookingProfile
@@ -62,12 +63,13 @@ export const PublicBooking = () => {
       .map((k) => ({
         key: k,
         times: availability[k].filter(
-          (t) => !(taken[k] ?? []).includes(t) && (k > todayKey || t > nowTime)
+          (t) =>
+            !overlapsAny(t, taken[k] ?? [], profile?.slotMinutes ?? 60) && (k > todayKey || t > nowTime)
         )
       }))
       .filter((d) => d.times.length > 0)
       .sort((a, b) => a.key.localeCompare(b.key));
-  }, [availability, taken]);
+  }, [availability, taken, profile]);
 
   const selectedDay = openDays.find((d) => d.key === dateKey);
 
