@@ -92,7 +92,7 @@ export const BookingSettings = ({ appointments }: Props) => {
           setWhatsappEnabled(notif.whatsappEnabled);
         }
         if (profile) {
-          setBusinessName(profile.businessName);
+          setBusinessName(profile.businessName || currentUser?.displayName || '');
           setEnabled(profile.enabled);
           setSlotMinutes(profile.slotMinutes);
           setServicesText(profile.services.join(', '));
@@ -110,6 +110,7 @@ export const BookingSettings = ({ appointments }: Props) => {
   }, [uid, currentUser]);
 
   const link = getBookingLink(uid);
+  const homeName = (currentUser?.displayName ?? '').trim();
 
   const saveProfile = async () => {
     setSavingProfile(true);
@@ -206,13 +207,25 @@ export const BookingSettings = ({ appointments }: Props) => {
           </Button>
         </div>
 
-        <input
-          className={inputCls}
-          placeholder="Nombre que verán tus usuarios"
-          value={businessName}
-          maxLength={100}
-          onChange={(e) => setBusinessName(e.target.value)}
-        />
+        <div>
+          <input
+            className={inputCls}
+            placeholder="Nombre que verán tus usuarios"
+            value={businessName}
+            maxLength={100}
+            onChange={(e) => setBusinessName(e.target.value)}
+          />
+          {/* Si cambió su nombre en el inicio, se ofrece usar ese aquí también. */}
+          {homeName && homeName !== businessName.trim() && (
+            <button
+              type="button"
+              onClick={() => setBusinessName(homeName)}
+              className="mt-1 text-xs font-medium text-primary-600 hover:underline"
+            >
+              Usar «{homeName}» (tu nombre en el inicio)
+            </button>
+          )}
+        </div>
         <input
           className={inputCls}
           placeholder="Sugerencias de procedimientos (separados por coma, opcional)"
