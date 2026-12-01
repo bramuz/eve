@@ -3,6 +3,7 @@ import { addDays, format, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Copy, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { updateProfile } from 'firebase/auth';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
 import { Loading } from '../ui/Loading';
@@ -17,7 +18,8 @@ import {
   formatTime12,
   splitAmPm,
   saveBookingProfile,
-  saveDayAvailability
+  saveDayAvailability,
+  overlapsAny
 } from '../../firebase/booking';
 
 const DAYS_AHEAD = 45;
@@ -68,14 +70,15 @@ export const BookingSettings = ({ appointments }: Props) => {
   const slots = useMemo(() => buildSlots(slotMinutes), [slotMinutes]);
 
   // Horarios ocupados por citas (online o creadas a mano) en el día elegido.
+  // Un horario se marca ocupado si se cruza con una cita, aunque no empiece a la misma hora.
   const busy = useMemo(() => {
-    const set = new Set<string>(taken[selectedKey] ?? []);
+    const times = new Set<string>(taken[selectedKey] ?? []);
     const day = new Date(`${selectedKey}T00:00:00`);
     appointments.forEach((a) => {
-      if (isSameDay(a.date.toDate(), day) && a.confirmationStatus !== 'cancelada') set.add(a.time);
+      if (isSameDay(a.date.toDate(), day) && a.confirmationStatus !== 'cancelada') times.add(a.time);
     });
-    return set;
-  }, [appointments, taken, selectedKey]);
+    return new Set(slots.filter((t) => overlapsAny(t, times, slotMinutes)));
+  }, [appointments, taken, selectedKey, slots, slotMinutes]);
 
   useEffect(() => {
     if (!uid) return;
@@ -91,8 +94,14 @@ export const BookingSettings = ({ appointments }: Props) => {
           setWhatsappPhone(notif.phone);
           setWhatsappEnabled(notif.whatsappEnabled);
         }
+        // Un solo nombre: el del inicio. Si el link tenía otro guardado, se corrige solo.
+        const homeName = (currentUser?.displayName ?? '').trim();
         if (profile) {
-          setBusinessName(profile.businessName || currentUser?.displayName || '');
+          const name = homeName || profile.businessName;
+          setBusinessName(name);
+          if (name && profile.businessName !== name) {
+            saveBookingProfile({ ...profile, businessName: name.slice(0, 100) }).catch(() => {});
+          }
           setEnabled(profile.enabled);
           setSlotMinutes(profile.slotMinutes);
           setServicesText(profile.services.join(', '));
@@ -101,6 +110,15 @@ export const BookingSettings = ({ appointments }: Props) => {
         }
         setAvailability(avail);
         setTaken(locks);
+        // Citas a mano que se crearon antes de bloquear horarios: el servidor crea los bloqueos
+        // que falten para que tus clientes no puedan reservar encima.
+        void import('firebase/functions')
+          .then(async ({ httpsCallable }) => {
+            const { functions } = await import('../../firebase/config');
+            const { data } = await httpsCallable<void, { created: number }>(functions, 'syncSlotLocks')();
+            if (data.created > 0) setTaken(await getTakenSlots(uid));
+          })
+          .catch(() => {});
       } catch {
         toast.error('No se pudo cargar la configuración de reservas');
       } finally {
@@ -110,7 +128,21 @@ export const BookingSettings = ({ appointments }: Props) => {
   }, [uid, currentUser]);
 
   const link = getBookingLink(uid);
-  const homeName = (currentUser?.displayName ?? '').trim();
+
+  // Cambiar el nombre aquí lo guarda de una vez, también como nombre del inicio.
+  const saveName = async () => {
+    const name = businessName.trim().slice(0, 100);
+    const current = (currentUser?.displayName ?? '').trim();
+    if (!currentUser || name.length < 2 || name === current) return;
+    try {
+      await updateProfile(currentUser, { displayName: name });
+      const profile = await getBookingProfile(uid);
+      if (profile) await saveBookingProfile({ ...profile, businessName: name });
+      toast.success('Nombre guardado');
+    } catch {
+      toast.error('No se pudo guardar el nombre');
+    }
+  };
 
   const saveProfile = async () => {
     setSavingProfile(true);
@@ -214,17 +246,14 @@ export const BookingSettings = ({ appointments }: Props) => {
             value={businessName}
             maxLength={100}
             onChange={(e) => setBusinessName(e.target.value)}
+            onBlur={() => void saveName()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
           />
-          {/* Si cambió su nombre en el inicio, se ofrece usar ese aquí también. */}
-          {homeName && homeName !== businessName.trim() && (
-            <button
-              type="button"
-              onClick={() => setBusinessName(homeName)}
-              className="mt-1 text-xs font-medium text-primary-600 hover:underline"
-            >
-              Usar «{homeName}» (tu nombre en el inicio)
-            </button>
-          )}
+          <p className="mt-1 text-xs text-warm-500">
+            Es el mismo nombre de tu inicio. Si lo cambias aquí, se guarda solo.
+          </p>
         </div>
         <input
           className={inputCls}

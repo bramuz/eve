@@ -137,3 +137,19 @@ export const releaseSlot = async (appointmentId: string) => {
     // La cita puede no tener bloqueo (cita manual).
   }
 };
+
+const toMinutes = (time: string) => {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+};
+
+// Un horario del link [slot, slot + duración) está ocupado si se cruza con alguna cita
+// [cita, cita + duración), aunque no empiecen a la misma hora (ej. cita 2:30 con horarios cada hora).
+export const overlapsAny = (slot: string, busyTimes: Iterable<string>, minutes: number) => {
+  const start = toMinutes(slot);
+  for (const t of busyTimes) {
+    const other = toMinutes(t);
+    if (other < start + minutes && start < other + minutes) return true;
+  }
+  return false;
+};

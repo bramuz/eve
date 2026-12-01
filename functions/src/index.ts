@@ -341,6 +341,8 @@ export {
   whatsappWebhook
 } from './whatsapp';
 
+export { syncManualAppointmentLock, syncSlotLocks } from './slots';
+
 const refreshClientCount = async (userId?: string) => {
   if (!userId) return;
   const snap = await db.collection('clients').where('userId', '==', userId).count().get();
