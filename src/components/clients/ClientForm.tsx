@@ -79,7 +79,7 @@ export const ClientForm = ({ client, clientCount = 0, onSuccess, onCancel }: Cli
           onSuccess();
         }
       }
-    } catch (err) {
+    } catch {
       setError('Error inesperado. Por favor, intenta nuevamente.');
       toast.error('Error inesperado');
     } finally {

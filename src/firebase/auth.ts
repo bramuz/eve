@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from './app';
+import { errorCode as codeOf, errorMessage as messageOf } from '../utils/errors';
 
 // Sign up with email and password
 export const signUpWithEmail = async (
@@ -29,8 +30,8 @@ export const signUpWithEmail = async (
     }
 
     return { user: userCredential.user, error: null };
-  } catch (error: any) {
-    return { user: null, error: error.message };
+  } catch (error) {
+    return { user: null, error: messageOf(error) };
   }
 };
 
@@ -43,8 +44,8 @@ export const signInWithEmail = async (email: string, password: string) => {
       password
     );
     return { user: userCredential.user, error: null };
-  } catch (error: any) {
-    return { user: null, error: error.message };
+  } catch (error) {
+    return { user: null, error: messageOf(error) };
   }
 };
 
@@ -56,25 +57,21 @@ export const signInWithGoogle = async () => {
   });
 
   try {
-    console.log('[signInWithGoogle] Starting Google sign-in with POPUP');
-    console.log('[signInWithGoogle] Current URL:', window.location.href);
     
     // Use popup for all devices (simpler and more reliable)
     const result = await signInWithPopup(auth, provider);
-    console.log('[signInWithGoogle] ✅ Popup successful! User:', result.user.email);
     
     return { user: result.user, error: null };
-  } catch (error: any) {
-    console.error('[signInWithGoogle] ❌ ERROR:', error.code, error.message);
+  } catch (error) {
+    console.error('[signInWithGoogle] ❌ ERROR:', codeOf(error), messageOf(error));
     
     // User closed popup - not an error
-    if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') {
-      console.log('[signInWithGoogle] User closed popup');
+    if (codeOf(error) === 'auth/popup-closed-by-user' || codeOf(error) === 'auth/cancelled-popup-request') {
       return { user: null, error: null };
     }
     
     // Popup blocked by browser
-    if (error.code === 'auth/popup-blocked') {
+    if (codeOf(error) === 'auth/popup-blocked') {
       return {
         user: null,
         error: 'El navegador bloqueó la ventana emergente. Permite popups para este sitio.'
@@ -82,14 +79,14 @@ export const signInWithGoogle = async () => {
     }
     
     // Domain not authorized
-    if (error.code === 'auth/unauthorized-domain') {
+    if (codeOf(error) === 'auth/unauthorized-domain') {
       return { 
         user: null, 
         error: `Dominio no autorizado: ${window.location.hostname}. Agrégalo en Firebase Console.` 
       };
     }
     
-    return { user: null, error: error.message };
+    return { user: null, error: messageOf(error) };
   }
 };
 
@@ -100,8 +97,8 @@ export const signOutUser = async () => {
   try {
     await signOut(auth);
     return { error: null };
-  } catch (error: any) {
-    return { error: error.message };
+  } catch (error) {
+    return { error: messageOf(error) };
   }
 };
 
@@ -110,8 +107,8 @@ export const resetPassword = async (email: string) => {
   try {
     await sendPasswordResetEmail(auth, email);
     return { error: null };
-  } catch (error: any) {
-    return { error: error.message };
+  } catch (error) {
+    return { error: messageOf(error) };
   }
 };
 

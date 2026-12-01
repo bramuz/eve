@@ -71,7 +71,8 @@ export const ClientDetails = ({ client, onClose, onUpdate }: ClientDetailsProps)
       where('clientId', '==', client.id),
       where('userId', '==', currentUser.uid)
     ];
-    const millis = (v: any) => (typeof v?.toMillis === 'function' ? v.toMillis() : 0);
+    const millis = (v: unknown) =>
+      typeof (v as { toMillis?: unknown })?.toMillis === 'function' ? (v as { toMillis: () => number }).toMillis() : 0;
 
     try {
       const [

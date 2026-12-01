@@ -94,7 +94,7 @@ export const ServiceForm = ({ clientId, clientName, service, onSuccess, onCancel
           onSuccess();
         }
       }
-    } catch (err) {
+    } catch {
       setError('Error inesperado. Por favor, intenta nuevamente.');
       toast.error('Error inesperado');
     } finally {

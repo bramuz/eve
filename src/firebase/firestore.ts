@@ -14,8 +14,9 @@ import {
   orderBy,
   Timestamp
 } from 'firebase/firestore';
-import type { DocumentData, QueryConstraint } from 'firebase/firestore';
+import type { DocumentData, QueryConstraint, WhereFilterOp } from 'firebase/firestore';
 import { db } from './config';
+import { errorCode as codeOf, errorMessage as messageOf } from '../utils/errors';
 
 // Generic CRUD operations
 
@@ -34,7 +35,6 @@ export const createDocument = async (
   data: DocumentData
 ) => {
   try {
-    console.log('Creando documento en', collectionName, data);
     const docRef = await withTimeout(
       addDoc(collection(db, collectionName), {
         ...data,
@@ -42,13 +42,12 @@ export const createDocument = async (
         updatedAt: Timestamp.now()
       })
     );
-    console.log('Documento creado con ID:', docRef.id);
     return { id: docRef.id, error: null };
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error al crear documento:', error);
-    const errorMessage = error.code === 'permission-denied'
+    const errorMessage = codeOf(error) === 'permission-denied'
       ? 'No tienes permisos. Configura las reglas de Firestore en Firebase Console.'
-      : error.message;
+      : messageOf(error);
     return { id: null, error: errorMessage };
   }
 };
@@ -67,8 +66,8 @@ export const getDocument = async (collectionName: string, id: string) => {
     } else {
       return { data: null, error: 'Document not found' };
     }
-  } catch (error: any) {
-    return { data: null, error: error.message };
+  } catch (error) {
+    return { data: null, error: messageOf(error) };
   }
 };
 
@@ -87,8 +86,8 @@ export const getDocuments = async (
     }));
 
     return { data: documents, error: null };
-  } catch (error: any) {
-    return { data: [], error: error.message };
+  } catch (error) {
+    return { data: [], error: messageOf(error) };
   }
 };
 
@@ -101,8 +100,8 @@ export const countDocuments = async (
     const q = query(collection(db, collectionName), ...constraints);
     const snapshot = await getCountFromServer(q);
     return { count: snapshot.data().count, error: null };
-  } catch (error: any) {
-    return { count: 0, error: error.message };
+  } catch (error) {
+    return { count: 0, error: messageOf(error) };
   }
 };
 
@@ -116,8 +115,8 @@ export const sumDocuments = async (
     const q = query(collection(db, collectionName), ...constraints);
     const snapshot = await getAggregateFromServer(q, { total: sum(field) });
     return { total: snapshot.data().total ?? 0, error: null };
-  } catch (error: any) {
-    return { total: 0, error: error.message };
+  } catch (error) {
+    return { total: 0, error: messageOf(error) };
   }
 };
 
@@ -128,7 +127,6 @@ export const updateDocument = async (
   data: Partial<DocumentData>
 ) => {
   try {
-    console.log('Actualizando documento', id, 'en', collectionName);
     const docRef = doc(db, collectionName, id);
     await withTimeout(
       updateDoc(docRef, {
@@ -136,13 +134,12 @@ export const updateDocument = async (
         updatedAt: Timestamp.now()
       })
     );
-    console.log('Documento actualizado exitosamente');
     return { error: null };
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error al actualizar documento:', error);
-    const errorMessage = error.code === 'permission-denied'
+    const errorMessage = codeOf(error) === 'permission-denied'
       ? 'No tienes permisos. Configura las reglas de Firestore en Firebase Console.'
-      : error.message;
+      : messageOf(error);
     return { error: errorMessage };
   }
 };
@@ -153,15 +150,15 @@ export const deleteDocument = async (collectionName: string, id: string) => {
     const docRef = doc(db, collectionName, id);
     await deleteDoc(docRef);
     return { error: null };
-  } catch (error: any) {
-    return { error: error.message };
+  } catch (error) {
+    return { error: messageOf(error) };
   }
 };
 
 // Query documents with filters
 export const queryDocuments = async (
   collectionName: string,
-  filters: { field: string; operator: any; value: any }[],
+  filters: { field: string; operator: WhereFilterOp; value: unknown }[],
   orderByField?: string,
   orderDirection: 'asc' | 'desc' = 'desc'
 ) => {
@@ -183,8 +180,8 @@ export const queryDocuments = async (
     }));
 
     return { data: documents, error: null };
-  } catch (error: any) {
-    return { data: [], error: error.message };
+  } catch (error) {
+    return { data: [], error: messageOf(error) };
   }
 };
 

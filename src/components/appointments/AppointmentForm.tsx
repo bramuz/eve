@@ -182,7 +182,6 @@ export const AppointmentForm = ({
 
     setLoading(true);
     setError('');
-    console.log('Iniciando guardado de cita...');
 
     try {
       const typedPhone = (data.clientPhone ?? '').trim();
@@ -219,11 +218,9 @@ export const AppointmentForm = ({
         userId: currentUser.uid
       };
 
-      console.log('Datos de la cita:', appointmentData);
 
       if (appointment) {
         // Update existing appointment
-        console.log('Actualizando cita existente:', appointment.id);
         const rescheduled =
           data.time !== appointment.time
           || data.date !== format(appointment.date.toDate(), 'yyyy-MM-dd');
@@ -240,13 +237,11 @@ export const AppointmentForm = ({
           setError(error);
           toast.error(error);
         } else {
-          console.log('Cita actualizada con éxito');
           toast.success('Cita actualizada exitosamente');
           onSuccess();
         }
       } else {
         // Create new appointment
-        console.log('Creando nueva cita');
         const { error } = await createDocument('appointments', appointmentData);
 
         if (error) {
@@ -254,19 +249,17 @@ export const AppointmentForm = ({
           setError(error);
           toast.error(error);
         } else {
-          console.log('Cita creada con éxito');
           toast.success('Cita creada exitosamente');
           onSuccess();
         }
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error inesperado:', err);
-      const errorMsg = err.message || 'Error inesperado. Por favor, intenta nuevamente.';
+      const errorMsg = (err instanceof Error && err.message) || 'Error inesperado. Por favor, intenta nuevamente.';
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {
       setLoading(false);
-      console.log('Proceso de guardado finalizado');
     }
   };
 
