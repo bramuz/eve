@@ -71,7 +71,9 @@ export const AppointmentForm = ({
           time: appointment.time
         }
       : {
-          date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')
+          date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+          // Marcada por defecto: el bot solo escribe con esta aceptación. Sin celular no se envía nada.
+          whatsappConsent: true
         }
   });
 
