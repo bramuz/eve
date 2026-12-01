@@ -21,6 +21,7 @@ import { endOfDay, endOfMonth, format, isThisMonth, isToday, startOfDay, startOf
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { OnboardingChecklist } from '../components/dashboard/OnboardingChecklist';
+import { WhatsAppAlertsCard } from '../components/dashboard/WhatsAppAlertsCard';
 import { ReminderLink } from '../components/appointments/ReminderLink';
 import { InstallAppCard } from '../components/dashboard/InstallAppCard';
 import { TrialBanner } from '../components/dashboard/TrialBanner';
@@ -47,6 +48,7 @@ export const Dashboard = () => {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [savingName, setSavingName] = useState(false);
+  const [alertsVersion, setAlertsVersion] = useState(0);
 
   const saveName = async () => {
     const name = nameDraft.trim();
@@ -261,7 +263,18 @@ export const Dashboard = () => {
         </div>
 
         <TrialBanner />
-        {currentUser && <OnboardingChecklist uid={currentUser.uid} totalClients={stats.totalClients} />}
+        {currentUser && (
+          <OnboardingChecklist
+            uid={currentUser.uid}
+            totalClients={stats.totalClients}
+            refreshKey={alertsVersion}
+          />
+        )}
+        {currentUser && (
+          <div id="avisos-whatsapp" className="scroll-mt-4">
+            <WhatsAppAlertsCard uid={currentUser.uid} onSaved={() => setAlertsVersion((v) => v + 1)} />
+          </div>
+        )}
         <InstallAppCard />
 
         {/* Stats Cards */}
