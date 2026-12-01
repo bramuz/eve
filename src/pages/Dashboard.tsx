@@ -21,6 +21,7 @@ import { endOfDay, endOfMonth, format, isThisMonth, isToday, startOfDay, startOf
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { OnboardingChecklist } from '../components/dashboard/OnboardingChecklist';
+import { getBookingProfile, saveBookingProfile } from '../firebase/booking';
 import { WhatsAppAlertsCard } from '../components/dashboard/WhatsAppAlertsCard';
 import { ProfessionalPhonePrompt } from '../components/dashboard/ProfessionalPhonePrompt';
 import { ReminderLink } from '../components/appointments/ReminderLink';
@@ -60,8 +61,20 @@ export const Dashboard = () => {
     }
     setSavingName(true);
     try {
+      const previousName = (displayName || currentUser.displayName || '').trim();
       await updateProfile(currentUser, { displayName: name });
       setDisplayName(name);
+      // El link de reservas y los mensajes del bot usan el nombre del negocio: se actualiza con el del
+      // inicio, salvo que la persona haya puesto ahí un nombre distinto a propósito.
+      try {
+        const profile = await getBookingProfile(currentUser.uid);
+        const businessName = profile?.businessName.trim() ?? '';
+        if (profile && (!businessName || businessName === previousName)) {
+          await saveBookingProfile({ ...profile, businessName: name.slice(0, 100) });
+        }
+      } catch (syncError) {
+        console.warn('No se pudo actualizar el nombre del link de reservas:', syncError);
+      }
       setEditingName(false);
       toast.success('Nombre actualizado');
     } catch {
