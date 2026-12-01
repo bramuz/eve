@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, Check, ChevronRight, Link2, UserPlus, X } from 'lucide-react';
+import { BellRing, CalendarPlus, Check, ChevronRight, Link2, UserPlus, X } from 'lucide-react';
 import { countDocuments, where } from '../../firebase/firestore';
-import { getBookingProfile } from '../../firebase/booking';
+import { getBookingProfile, getNotificationSettings } from '../../firebase/booking';
 import { usePlan } from '../../context/PlanContext';
 import { trackCustomEvent } from '../../analytics/metaPixel';
 
 interface OnboardingChecklistProps {
   uid: string;
   totalClients: number;
+  /** Cambia cuando se guarda algo en el panel (ej. el WhatsApp) para volver a revisar los pasos. */
+  refreshKey?: number;
 }
 
 const dismissKey = (uid: string) => `onboardingDismissed:${uid}`;
@@ -22,25 +24,32 @@ const isDismissed = (uid: string) => {
 };
 
 // Primeros pasos para que una cuenta nueva no se quede en un panel vacío.
-export const OnboardingChecklist = ({ uid, totalClients }: OnboardingChecklistProps) => {
+export const OnboardingChecklist = ({ uid, totalClients, refreshKey = 0 }: OnboardingChecklistProps) => {
   const navigate = useNavigate();
   const { isPremium } = usePlan();
   const [dismissed, setDismissed] = useState(() => isDismissed(uid));
-  const [progress, setProgress] = useState<{ appointments: number; bookingEnabled: boolean } | null>(null);
+  const [progress, setProgress] = useState<{ appointments: number; bookingEnabled: boolean; whatsappAlerts: boolean } | null>(null);
 
   useEffect(() => {
     if (dismissed) return;
     let active = true;
     Promise.all([
       countDocuments('appointments', [where('userId', '==', uid)]),
-      getBookingProfile(uid).catch(() => null)
-    ]).then(([{ count }, profile]) => {
-      if (active) setProgress({ appointments: count, bookingEnabled: !!profile?.enabled });
+      getBookingProfile(uid).catch(() => null),
+      getNotificationSettings(uid).catch(() => null)
+    ]).then(([{ count }, profile, alerts]) => {
+      if (active) {
+        setProgress({
+          appointments: count,
+          bookingEnabled: !!profile?.enabled,
+          whatsappAlerts: !!alerts?.whatsappEnabled && (alerts.phone ?? '').replace(/\D/g, '').length >= 10
+        });
+      }
     });
     return () => {
       active = false;
     };
-  }, [uid, dismissed]);
+  }, [uid, dismissed, refreshKey]);
 
   if (dismissed || !progress) return null;
 
@@ -58,6 +67,13 @@ export const OnboardingChecklist = ({ uid, totalClients }: OnboardingChecklistPr
       title: 'Agenda tu primera cita',
       text: 'Y envíale el recordatorio por WhatsApp con un toque.',
       to: '/appointments'
+    },
+    {
+      done: progress.whatsappAlerts,
+      icon: BellRing,
+      title: 'Pon tu WhatsApp para recibir avisos',
+      text: 'Te escribimos cuando agendan, confirman o cancelan.',
+      to: '#avisos-whatsapp'
     },
     {
       done: progress.bookingEnabled,
@@ -112,7 +128,11 @@ export const OnboardingChecklist = ({ uid, totalClients }: OnboardingChecklistPr
               disabled={done}
               onClick={() => {
                 trackCustomEvent('OnboardingStep', { step: title });
-                navigate(to);
+                if (to.startsWith('#')) {
+                  document.getElementById(to.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  navigate(to);
+                }
               }}
               className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-primary-50 disabled:hover:bg-transparent dark:hover:bg-primary-900/20"
             >

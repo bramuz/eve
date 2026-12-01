@@ -71,7 +71,9 @@ export const AppointmentForm = ({
           time: appointment.time
         }
       : {
-          date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')
+          date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+          // Marcada por defecto: el bot solo escribe con esta aceptación. Sin celular no se envía nada.
+          whatsappConsent: true
         }
   });
 
@@ -183,9 +185,26 @@ export const AppointmentForm = ({
     console.log('Iniciando guardado de cita...');
 
     try {
-      let clientId = selectedClientId;
+      const typedPhone = (data.clientPhone ?? '').trim();
+      // Si el nombre es exactamente el de un cliente guardado, la cita se une a ese cliente.
+      let clientId =
+        selectedClientId ??
+        clients.find((client) => normalize(client.name) === normalize(data.clientName))?.id ??
+        null;
       if (!clientId && isNewName && saveAsClient && canSaveClient) {
-        clientId = await createClientFromForm(data.clientName.trim(), (data.clientPhone ?? '').trim());
+        clientId = await createClientFromForm(data.clientName.trim(), typedPhone);
+      } else if (clientId && typedPhone.replace(/\D/g, '').length >= 10) {
+        // El celular escrito en la cita queda en la tarjeta del cliente (clientes de antes del bot).
+        const client = clients.find((c) => c.id === clientId);
+        if (client && digitsOnly(client.phone ?? '') !== digitsOnly(typedPhone)) {
+          const { error: phoneError } = await updateDocument('clients', clientId, { phone: typedPhone });
+          if (phoneError) {
+            console.warn('No se pudo guardar el celular en el cliente:', phoneError);
+          } else {
+            setClients((prev) => prev.map((c) => (c.id === clientId ? { ...c, phone: typedPhone } : c)));
+            toast.success(`Celular guardado en la tarjeta de ${client.name}`);
+          }
+        }
       }
 
       const appointmentData = {
@@ -379,9 +398,15 @@ export const AppointmentForm = ({
       </div>
 
       <Input
-        label="Teléfono (opcional)"
+        label="Celular (WhatsApp)"
         type="tel"
+        inputMode="tel"
         placeholder="Ej: 300 123 4567"
+        helperText={
+          selectedClient && !selectedClient.phone
+            ? `${selectedClient.name} no tiene celular guardado: escríbelo y queda en su tarjeta.`
+            : 'Con el celular le llegan la confirmación y el recordatorio por WhatsApp.'
+        }
         {...register('clientPhone')}
         className="h-12 text-base"
       />

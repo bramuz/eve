@@ -23,6 +23,7 @@ import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { MessageCircle } from 'lucide-react';
 import { paymentReminderText, whatsAppLink } from '../../utils/whatsapp';
+import { ClientPhoneEditor } from './ClientPhoneEditor';
 
 interface ClientDetailsProps {
   client: Client;
@@ -32,6 +33,8 @@ interface ClientDetailsProps {
 
 export const ClientDetails = ({ client, onClose, onUpdate }: ClientDetailsProps) => {
   const { currentUser } = useAuth();
+  // El celular se puede agregar desde la ficha; se muestra al instante sin recargar todo.
+  const [clientPhone, setClientPhone] = useState(client.phone ?? '');
   const [services, setServices] = useState<ClientService[]>([]);
   const [payments, setPayments] = useState<ClientPayment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -334,11 +337,14 @@ export const ClientDetails = ({ client, onClose, onUpdate }: ClientDetailsProps)
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
               {client.name}
             </h2>
-            {client.phone && (
-              <p className="text-gray-600 dark:text-gray-400">
-                {client.phone}
-              </p>
-            )}
+            <ClientPhoneEditor
+              clientId={client.id}
+              phone={clientPhone}
+              onSaved={(phone) => {
+                setClientPhone(phone);
+                onUpdate();
+              }}
+            />
           </div>
         </div>
 
@@ -368,7 +374,7 @@ export const ClientDetails = ({ client, onClose, onUpdate }: ClientDetailsProps)
 
         {(() => {
           const debtLink = totalPending > 0
-            ? whatsAppLink(client.phone, paymentReminderText(client.name, totalPending, currentUser?.displayName))
+            ? whatsAppLink(clientPhone, paymentReminderText(client.name, totalPending, currentUser?.displayName))
             : null;
           return debtLink ? (
             <a
